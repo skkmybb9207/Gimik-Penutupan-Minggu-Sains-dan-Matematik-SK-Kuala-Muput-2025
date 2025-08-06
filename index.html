@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GIMIK MAJLIS PENUTUPAN MINGGU SAINS DAN MATEMATIK</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+        body {
+            background-color: #0c0c2c;
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            flex-direction: column;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            text-transform: uppercase;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff, 0 0 30px #ff00ff;
+            margin-bottom: 20px;
+        }
+        
+        #puzzle-container {
+            display: none; /* Hidden initially */
+            grid-template-columns: repeat(3, 1fr);
+            border: 5px solid #00ffff;
+            box-shadow: 0 0 25px #00ffff, inset 0 0 15px #00ffff;
+            background-color: #000;
+            margin-bottom: 20px;
+        }
+
+        .puzzle-piece {
+            width: 200px;
+            height: 200px;
+            border: 1px solid #ff00ff;
+            background-size: 600px 400px;
+            cursor: grab;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .puzzle-piece.dragging {
+            cursor: grabbing;
+            opacity: 0.5;
+            transform: scale(1.1);
+        }
+        
+        .action-button {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5em;
+            padding: 15px 30px;
+            border: 2px solid #00ffff;
+            background-color: transparent;
+            color: #00ffff;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: background-color 0.3s, color 0.3s, box-shadow 0.3s;
+            box-shadow: 0 0 15px #00ffff;
+        }
+
+        .action-button:hover {
+            background-color: #00ffff;
+            color: #0c0c2c;
+            box-shadow: 0 0 25px #00ffff, 0 0 40px #ff00ff;
+        }
+
+        #restart-button {
+            display: none; /* Hidden initially */
+            font-size: 1.2em;
+            padding: 10px 20px;
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(12, 12, 44, 0.98);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            animation: fadeIn 1s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        #win-screen {
+            display: none; /* Hidden by default */
+        }
+
+        #win-message {
+            font-size: 4em;
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 0 15px #00ffff, 0 0 25px #ff00ff;
+            z-index: 102;
+        }
+
+        #fireworks-gif {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.7;
+            z-index: 101;
+        }
+
+    </style>
+</head>
+<body>
+    
+    <h1>GIMIK MAJLIS PENUTUPAN MINGGU SAINS DAN MATEMATIK</h1>
+
+    <div id="puzzle-container"></div>
+    <button id="restart-button" class="action-button">Mula Semula</button>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+        <h2>Sedia Untuk Gimik Pelancaran?</h2>
+        <button id="start-button" class="action-button">MULA PERMAINAN</button>
+    </div>
+
+    <!-- Win Screen -->
+    <div id="win-screen" class="overlay">
+        <img id="fireworks-gif" src="https://i.giphy.com/26tOZ42Mg6pbTUPHW.webp" alt="Fireworks">
+        <div id="win-message">JUMPA LAGI TAHUN 2026</div>
+    </div>
+    
+    <!-- Audio Elements with NEW, WORKING links -->
+    <audio id="clap-sound" src="https://www.myinstants.com/media/sounds/applause-8.mp3" preload="auto"></audio>
+    <audio id="fireworks-sound" src="https://www.myinstants.com/media/sounds/new-years-fireworks-sound-effect.mp3" preload="auto"></audio>
+    <audio id="dramatic-music" src="https://www.chosic.com/wp-content/uploads/2021/07/The-Epic-2.mp3" loop preload="auto"></audio>
+    <audio id="champion-music" src="https://www.chosic.com/wp-content/uploads/2022/01/win-fanfare.mp3" preload="auto"></audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('puzzle-container');
+            const restartButton = document.getElementById('restart-button');
+            const startScreen = document.getElementById('start-screen');
+            const startButton = document.getElementById('start-button');
+            const winScreen = document.getElementById('win-screen');
+
+            const clapSound = document.getElementById('clap-sound');
+            const fireworksSound = document.getElementById('fireworks-sound');
+            const dramaticMusic = document.getElementById('dramatic-music');
+            const championMusic = document.getElementById('champion-music');
+            
+            const imageUrl = 'https://i.postimg.cc/gcwgzQc6/banner-penutupan-sn-N-math.png';
+            
+            const pieceCount = 6;
+            let pieces = [];
+            let draggedPiece = null;
+
+            function stopAllAudio() {
+                dramaticMusic.pause();
+                dramaticMusic.currentTime = 0;
+                championMusic.pause();
+                championMusic.currentTime = 0;
+                clapSound.pause();
+                clapSound.currentTime = 0;
+                fireworksSound.pause();
+                fireworksSound.currentTime = 0;
+            }
+
+            function createPuzzlePieces() {
+                pieces = [];
+                for (let i = 0; i < pieceCount; i++) {
+                    const piece = document.createElement('div');
+                    piece.classList.add('puzzle-piece');
+                    piece.setAttribute('draggable', true);
+                    piece.style.backgroundImage = `url(${imageUrl})`;
+                    
+                    const rows = 2;
+                    const cols = 3;
+                    const row = Math.floor(i / cols);
+                    const col = i % cols;
+                    
+                    piece.style.backgroundPosition = `-${col * 200}px -${row * 200}px`;
+                    piece.dataset.correctIndex = i;
+                    pieces.push(piece);
+                }
+            }
+            
+            function isSolved(currentPiecesArray) {
+                for (let i = 0; i < currentPiecesArray.length; i++) {
+                    if (parseInt(currentPiecesArray[i].dataset.correctIndex) !== i) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            function startGame() {
+                startScreen.style.display = 'none';
+                winScreen.style.display = 'none';
+                container.style.display = 'grid';
+                restartButton.style.display = 'block';
+
+                stopAllAudio();
+                
+                let shuffledPieces = [...pieces].sort(() => Math.random() - 0.5);
+                while (isSolved(shuffledPieces)) {
+                    shuffledPieces = [...pieces].sort(() => Math.random() - 0.5);
+                }
+                container.innerHTML = '';
+                shuffledPieces.forEach(p => container.appendChild(p));
+
+                const playPromise = dramaticMusic.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.error("Gagal memainkan muzik:", error);
+                    });
+                }
+            }
+
+            function checkWin() {
+                const currentPieces = Array.from(container.children);
+                if (isSolved(currentPieces)) {
+                    stopAllAudio();
+                    
+                    setTimeout(() => {
+                        container.style.display = 'none';
+                        restartButton.style.display = 'none';
+                        winScreen.style.display = 'flex';
+                        
+                        clapSound.play();
+                        fireworksSound.play();
+                        championMusic.play();
+                    }, 500);
+                }
+            }
+
+            // --- Drag and Drop Logic ---
+            function handleDragStart(e) {
+                draggedPiece = e.target;
+                setTimeout(() => e.target.classList.add('dragging'), 0);
+            }
+
+            function handleDragEnd(e) {
+                e.target.classList.remove('dragging');
+            }
+
+            function handleDragOver(e) {
+                e.preventDefault();
+            }
+
+            function handleDrop(e) {
+                e.preventDefault();
+                if (e.target.classList.contains('puzzle-piece') && e.target !== draggedPiece) {
+                    const children = Array.from(container.children);
+                    const draggedIndex = children.indexOf(draggedPiece);
+                    const targetIndex = children.indexOf(e.target);
+
+                    if (draggedIndex < targetIndex) {
+                        container.insertBefore(draggedPiece, e.target.nextSibling);
+                    } else {
+                        container.insertBefore(draggedPiece, e.target);
+                    }
+                }
+                checkWin();
+            }
+            
+            // --- Event Listeners ---
+            startButton.addEventListener('click', startGame);
+            restartButton.addEventListener('click', startGame);
+            container.addEventListener('dragstart', handleDragStart);
+            container.addEventListener('dragend', handleDragEnd);
+            container.addEventListener('dragover', handleDragOver);
+            container.addEventListener('drop', handleDrop);
+            
+            // Create pieces once on load
+            createPuzzlePieces();
+        });
+    </script>
+</body>
+</html>
